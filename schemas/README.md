@@ -59,6 +59,31 @@ products, each module verifying it with its own project's signing keys.
 - The service orders a recording's events by their timestamps, not by `seq`: a split chunk's halves are numbered after
   chunks already queued. The `Referer` is not read (the SDK sends the origin only).
 
+## A chunk received by the host
+
+A host may receive its pages' chunks at its own address, keep them on a disk of its own first, and pass them on later
+(mybeast/sessions-laravel's receive route and `mybeast:sessions-forward`; `../../../RECEIVER.md`). Its server then
+sends each one here:
+
+`POST /v1/relayed/parts/{recording}?t=<client token>&doc=&seq=&sent=<unix ms>&received=<unix ms>`, with the server
+secret (`Authorization: Bearer sk_….…`), the body as the page sent it.
+
+- The server secret opens the door: no `Origin`, no public key. After it the chunk goes a page's own chunk's way, with
+  its answers (the table above). So a recording is the same whichever door its chunks came by: in any order, hours
+  late, sent twice.
+- `t` is a client token the host signs as it sends, from the claims of the token the page uploaded the chunk under
+  (the host keeps them with the chunk): the same person, account, environment, masking, `test` mark and `consent_at`,
+  with a fresh `iat` and `exp`. A host that keeps the person at home signs `sub` as `anon:<recording>` with no `acct`:
+  nothing joins two recordings then.
+- `received` (required): the host's clock when it stored the chunk, unix milliseconds. It stands for "the moment the
+  chunk arrives" wherever a page's door reads the service's clock: the clock's offset is `sent` against `received`,
+  and `consent_at` is judged on those times. Later than the service's own clock, it is held at now. Without it, or
+  with one that is no time: 422 `{"refused":"received"}`.
+- `X-Relayed-Agent` (optional, at most 500 characters): the page's `User-Agent` as the host received it, read for a
+  recording's first stored chunk as a page's own header is. The request's own `User-Agent` is not read.
+- A limit of its own for each server secret (`sessions.recordings.relayed_per_minute`): after a cut line a backlog
+  arrives at once.
+
 ## Erasing and reading back (the host's server)
 
 All with the server secret (`Authorization: Bearer sk_….…`). An id is 1-64 of `A-Z a-z 0-9 . _ : -` (any other: 404, and
