@@ -152,7 +152,7 @@ caught, and rrweb's own errors are swallowed.
 
 **Beside `@mybeast/errors`.** That SDK keeps a page's own calls as the steps before an error, and a chunk every 5
 seconds would soon be all it holds. So the recorder says where it uploads to - `{url}/v1/parts`, in
-`window[Symbol.for('mybeast.ownAddresses')]` - and `@mybeast/errors` newer than 0.2.0 leaves those calls out. You set
+`window[Symbol.for('mybeast.ownAddresses')]` - and `@mybeast/errors` 0.2.1 or newer leaves those calls out. You set
 nothing, whichever of the two loads first. The route your `getToken` asks is your own: name it in that SDK's
 `ignoreCalls`.
 

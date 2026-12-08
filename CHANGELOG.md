@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 - 2026-12-08
 
 The recorder says where it uploads to (`{url}/v1/parts`, in `window[Symbol.for('mybeast.ownAddresses')]`), so
-`@mybeast/errors` on the same page - a version newer than 0.2.0 - no longer keeps a chunk every 5 seconds among the
+`@mybeast/errors` on the same page - 0.2.1 or newer - no longer keeps a chunk every 5 seconds among the
 steps before an error. Nothing to set, and nothing changes in what is recorded or sent.
 
 ## 0.1.2 - 2026-11-12
