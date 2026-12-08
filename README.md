@@ -150,6 +150,12 @@ the token's `consent_at` (the service refuses events from more than 5 s before t
 in the queue; one sent as the page leaves cannot be sent again. Nothing here throws into your page: every listener is wrapped, every promise
 caught, and rrweb's own errors are swallowed.
 
+**Beside `@mybeast/errors`.** That SDK keeps a page's own calls as the steps before an error, and a chunk every 5
+seconds would soon be all it holds. So the recorder says where it uploads to - `{url}/v1/parts`, in
+`window[Symbol.for('mybeast.ownAddresses')]` - and `@mybeast/errors` newer than 0.2.0 leaves those calls out. You set
+nothing, whichever of the two loads first. The route your `getToken` asks is your own: name it in that SDK's
+`ignoreCalls`.
+
 ## Working on this SDK
 
 For whoever changes the SDK, in its repository: the npm package holds only `src/`, `schemas/` and `types/`, and the
@@ -169,6 +175,13 @@ Open `http://localhost:8008/examples/demo.html` (localhost: an origin is matched
 module: its "asuvaan" project lists `http://localhost:8008` as an origin, and a client token with `rec: true` and a
 `consent_at`), records the page, and shows the recording id and the last upload's answer. Type in the form, open the
 dialog, change the page, throw an error: the private card and everything outside the demo's dictionary arrive starred.
+
+### The list the SDKs share
+
+`window[Symbol.for('mybeast.ownAddresses')]` is an array of strings: the addresses the My Beast SDKs on a page call by
+themselves. The recorder adds where it uploads to (`src/own.js` has the rules), and `@mybeast/errors` reads it. Neither
+SDK imports the other, so the key and the shape are a contract - change them in both. `test/errors-beside.test.js` runs
+the two together when both repositories sit side by side (`errors/js` two folders up), and is skipped anywhere else.
 
 ### Tests
 

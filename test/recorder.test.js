@@ -375,6 +375,59 @@ test('tagRequests: false leaves the page\'s requests alone; requestHeaders() sti
     assert.equal(recorder.requestHeaders()['X-Recording-Id'], recorder.currentRecording().id);
 });
 
+// The list an SDK that watches the page's calls reads (src/own.js): the contract's key, written out.
+const OWN_ADDRESSES = Symbol.for('mybeast.ownAddresses');
+
+test('the recorder says where it uploads to before a chunk leaves: every upload is under that address', async () => {
+    const { win, net, recorder, client } = setup({ answers: [503, 204, 204] });
+    assert.deepEqual(win[OWN_ADDRESSES], ['https://sessions.example.com/v1/parts'], 'said as the recorder is made, recording or not');
+
+    recorder.start();
+    win.runTimers();
+    recorder.flush();
+    await settle();
+    win.tick(); // the same chunk, tried again
+    await settle();
+    win.fire('pagehide'); // and the last one as the page goes
+    await settle();
+
+    assert.equal(net.calls.length, 3);
+    assert.equal(net.calls[2].init.keepalive, true);
+    for (const { url } of net.calls) assert.ok(url.startsWith(`${win[OWN_ADDRESSES][0]}/`), url);
+
+    createRecorder(client, { window: win, fetch: net.fetch, record: fakeRrweb().record });
+    assert.deepEqual(win[OWN_ADDRESSES], ['https://sessions.example.com/v1/parts'], 'a second recorder says nothing new');
+});
+
+test('the address said is the one the chunks go to, wherever Sessions is; a recorder that cannot record says none', () => {
+    const elsewhere = [
+        ['https://services.example.com/sessions/', 'https://services.example.com/sessions/v1/parts'],
+        ['http://localhost:8024/sessions', 'http://localhost:8024/sessions/v1/parts'],
+        ['https://app.example.com/mybeast/sessions', 'https://app.example.com/mybeast/sessions/v1/parts'], // the app receives its own pages' chunks
+    ];
+    for (const [url, said] of elsewhere) {
+        const win = fakeWindow();
+        createRecorder(init({ url, key, token: tokenFor() }), { window: win, fetch: fakeFetch().fetch, record: fakeRrweb().record });
+        assert.deepEqual(win[OWN_ADDRESSES], [said]);
+    }
+
+    const win = fakeWindow();
+    createRecorder(null, { window: win });
+    createRecorder(init({ url: 'not a url', key }), { window: win });
+    assert.equal(OWN_ADDRESSES in win, false, 'no client: nothing is uploaded, nothing is said');
+
+    const other = ['https://other-sdk.example.com/v1'];
+    const shared = Object.assign(fakeWindow(), { [OWN_ADDRESSES]: other });
+    createRecorder(init({ url: 'https://sessions.example.com', key, token: tokenFor() }), { window: shared, fetch: fakeFetch().fetch, record: fakeRrweb().record });
+    assert.deepEqual(shared[OWN_ADDRESSES], ['https://other-sdk.example.com/v1', 'https://sessions.example.com/v1/parts'], "another SDK's stays");
+
+    const frozen = Object.assign(fakeWindow(), { [OWN_ADDRESSES]: Object.freeze([]) });
+    const recorder = createRecorder(init({ url: 'https://sessions.example.com', key, token: tokenFor() }), { window: frozen, fetch: fakeFetch().fetch, record: fakeRrweb().record });
+    recorder.start();
+    frozen.runTimers();
+    assert.ok(recorder.currentRecording(), 'a list that cannot be written: it records all the same');
+});
+
 test('another person or account in a new token: a new recording; what came before goes under the old token', async () => {
     const { net, recorder, client } = started(setup());
     const first = recorder.currentRecording().id;

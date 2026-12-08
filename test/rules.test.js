@@ -27,6 +27,7 @@ import {
     newId,
     packEvents,
     pagePayload,
+    partsUrl,
     ping,
     pressPayload,
     pushTail,
@@ -436,6 +437,18 @@ test('the chunk URL: /v1/parts/{id} with key, token, doc and seq in the query', 
     assert.equal(parsed.searchParams.get('seq'), '17');
     assert.equal(new URL(chunkUrl({ url: 'http://localhost:8007/base', key }, { id: ID_A, doc: 1, seq: 0 })).pathname, `/base/v1/parts/${ID_A}`);
     assert.equal(new URL(chunkUrl({ url: 'http://localhost:8007', key }, { id: ID_A, doc: 1, seq: 0 })).searchParams.has('t'), false);
+});
+
+test('every chunk goes under one address, {url}/v1/parts - the one the recorder says is its own', () => {
+    assert.equal(partsUrl('https://sessions.example.com'), 'https://sessions.example.com/v1/parts');
+    assert.equal(partsUrl('https://services.example.com/sessions///'), 'https://services.example.com/sessions/v1/parts');
+
+    for (const url of ['https://sessions.example.com/', 'https://services.example.com/sessions', 'http://localhost:8007/base/']) {
+        for (const id of [ID_A, ID_B]) {
+            const chunk = new URL(chunkUrl({ url, key, token }, { id, doc: 1, seq: 0 }, 1_794_471_459_972));
+            assert.equal(chunk.origin + chunk.pathname, `${partsUrl(url)}/${id}`);
+        }
+    }
 });
 
 test("the chunk URL says the browser's clock as the request leaves: sent, unix ms - left out when not given", () => {

@@ -336,13 +336,19 @@ export function splitJson(json) {
 }
 
 /**
+ * Where every chunk goes, whatever its recording: {url}/v1/parts. The recorder calls nothing else by itself, so this
+ * is the address it says is its own (own.js) to an SDK that watches the page's calls.
+ */
+export const partsUrl = (url) => `${String(url).replace(/\/+$/, '')}/v1/parts`;
+
+/**
  * POST target of one chunk: {url}/v1/parts/{recording}?key=&t=&doc=&seq=&sent= - the public key and token ride the
  * query. `sent` is this browser's clock as the request leaves (unix ms, read again on every try): Sessions sets the
  * recording's times on its own clock by it, so a device whose clock is off still shows the right moments. Left out
  * when not given.
  */
 export function chunkUrl({ url, key, token = null }, { id, doc, seq }, sent = null) {
-    const target = new URL(`${String(url).replace(/\/+$/, '')}/v1/parts/${encodeURIComponent(id)}`);
+    const target = new URL(`${partsUrl(url)}/${encodeURIComponent(id)}`);
     target.searchParams.set('key', key);
     if (token) target.searchParams.set('t', token);
     target.searchParams.set('doc', String(doc));

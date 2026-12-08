@@ -17,6 +17,8 @@
 //   page before it recorded. A 401 asks the host for a fresh token (`getToken`); so does a token about to run out.
 // - Each upload says this browser's clock as it leaves (`sent`, read again on every try): Sessions sets the
 //   recording's times on its own clock by it, so a device whose clock is off still shows the right moments.
+// - The uploads are the recorder's own calls, not the page's: it says where they go (own.js), so that @mybeast/errors
+//   on the same page does not keep a chunk every 5 seconds among the steps before an error.
 // - Nothing here may break the host page: every listener is wrapped, every promise caught, and rrweb's errorHandler
 //   swallows rrweb's own errors.
 //
@@ -25,6 +27,7 @@
 
 import { record as rrwebRecord } from '@rrweb/record';
 import { createMask } from './mask.js';
+import { sayOwn } from './own.js';
 import {
     CHANNEL,
     KEYS,
@@ -44,6 +47,7 @@ import {
     newId,
     packEvents,
     pagePayload,
+    partsUrl,
     ping,
     pressPayload,
     pushTail,
@@ -332,6 +336,9 @@ function build(client, options) {
             // the page's requests go as they were; the recording does not depend on it
         }
     }
+    // The uploads are the recorder's own calls, not the page's: said where an SDK that watches the page's calls
+    // (@mybeast/errors, for the steps before an error) reads it - before the first chunk leaves, whichever loaded first.
+    sayOwn(win, partsUrl(client.url));
 
     function status() {
         if (s.refused) return 'refused';
