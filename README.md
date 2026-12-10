@@ -172,9 +172,10 @@ php -S 127.0.0.1:8008      # in this folder, or the launch entry mybeast-session
 
 Open `http://localhost:8008/examples/demo.html` (localhost: an origin is matched exactly). It reads
 `examples/demo-config.php` (`{url, key, env, token}`, minted from services/ two folders up, where Sessions is a
-module: its "asuvaan" project lists `http://localhost:8008` as an origin, and a client token with `rec: true` and a
-`consent_at`), records the page, and shows the recording id and the last upload's answer. Type in the form, open the
-dialog, change the page, throw an error: the private card and everything outside the demo's dictionary arrive starred.
+module: the public key of the project that lists `http://localhost:8008` as an origin, and a client token with
+`rec: true` and a `consent_at`), records the page, and shows the recording id and the last upload's answer. Type in the
+form, open the dialog, change the page, throw an error: the private card and everything outside the demo's dictionary
+arrive starred.
 
 ### The list the SDKs share
 

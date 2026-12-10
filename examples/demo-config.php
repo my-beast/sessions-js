@@ -5,9 +5,9 @@ declare(strict_types=1);
 /*
  * The demo page's host server, local only: what a host's backend hands its page - the service's URL, the project's
  * public key and a client token for a made-up person who said yes just now. It borrows services/ (../../../services,
- * where Sessions is a module) to read the "asuvaan" project's Sessions keys, then signs the token with
- * mybeast/sessions-laravel's own signer (../../laravel), exactly as a host would. Served by
- * `php -S 127.0.0.1:8008` in sessions/js.
+ * where Sessions is a module) to read the Sessions keys of the project that lists this page's origin,
+ * http://localhost:8008, then signs the token with mybeast/sessions-laravel's own signer (../../laravel), exactly as
+ * a host would. Served by `php -S 127.0.0.1:8008` in sessions/js.
  */
 
 if (! in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)) {
@@ -26,13 +26,16 @@ $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 use App\Projects\Enums\KeyKind;
 use App\Projects\Models\Project;
 use App\Projects\Models\ProjectKey;
+use App\Projects\Models\ProjectOrigin;
 use App\Projects\Support\KeyMaterial;
 use App\Support\Crypto\MasterKey;
 use MyBeast\Sessions\Laravel\Tokens\ClientTokenClaims;
 use MyBeast\Sessions\Laravel\Tokens\SigningKey;
 use MyBeast\Sessions\Laravel\Tokens\TokenSigner;
 
-$project = Project::query()->where('slug', 'asuvaan')->firstOrFail();
+// The project the service takes this page's chunks for: the one that lists its origin (the first, if more do).
+$origin = ProjectOrigin::withoutProjectScope()->where('origin', 'http://localhost:8008')->orderBy('id')->firstOrFail();
+$project = Project::query()->whereKey($origin->project_id)->firstOrFail();
 $key = fn (KeyKind $kind): ProjectKey => ProjectKey::withoutProjectScope()->where('project_id', $project->id)
     ->where('module', 'sessions')->where('kind', $kind)->whereNull('revoked_at')->latest()->firstOrFail();
 $public = $key(KeyKind::PUBLIC)->public_id;
